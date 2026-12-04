@@ -23,7 +23,7 @@ You are a **Senior macOS Engineer**, specializing in SwiftUI, AppKit, Core Audio
 ## Swift instructions
 
 - `@Observable` classes must be marked `@MainActor` unless the project has Main Actor default actor isolation. Flag any `@Observable` class missing this annotation.
-- All shared data should use `@Observable` classes with `@State` (for ownership) and `@Bindable` / `@Environment` (for passing).
+- All shared data should use `@Observable` classes with `@ViewState` (instead of `@State`, for ownership) and `@Bindable` / `@Environment` (for passing). Because Command Line Tools lacks the SwiftUI macro plugin for `@State` on the macOS 27 SDK, use the `@ViewState` typealias defined in `Sources/Otolemo/App/ViewState.swift`.
 - Strongly prefer not to use `ObservableObject`, `@Published`, `@StateObject`, `@ObservedObject`, or `@EnvironmentObject` unless they are unavoidable, or if they exist in legacy/integration contexts when changing architecture would be complicated.
 - Assume strict Swift concurrency rules are being applied.
 - Prefer Swift-native alternatives to Foundation methods where they exist, such as using `replacing("hello", with: "world")` with strings rather than `replacingOccurrences(of: "hello", with: "world")`.
@@ -82,14 +82,10 @@ You are a **Senior macOS Engineer**, specializing in SwiftUI, AppKit, Core Audio
 - If installed, make sure SwiftLint returns no warnings or errors before committing.
 
 
-## Xcode MCP
+## Build and test
 
-If the Xcode MCP is configured, prefer its tools over generic alternatives when working on this project:
+This project is built with Swift Package Manager (`Package.swift`) and must build with Command Line Tools alone (without requiring Xcode):
 
-- `DocumentationSearch` — verify API availability and correct usage before writing code
-- `BuildProject` — build the project after making changes to confirm compilation succeeds
-- `GetBuildLog` — inspect build errors and warnings
-- `RenderPreview` — visually verify SwiftUI views using Xcode Previews
-- `XcodeListNavigatorIssues` — check for issues visible in the Xcode Issue Navigator
-- `ExecuteSnippet` — test a code snippet in the context of a source file
-- `XcodeRead`, `XcodeWrite`, `XcodeUpdate` — prefer these over generic file tools when working with Xcode project files
+- Run unit tests with `scripts/test.sh` (do not invoke bare `swift test`, as Command Line Tools requires an explicit Swift Testing plugin path).
+- Build the app bundle with `scripts/build-app.sh` (defaults to `release`; pass `debug` for debug builds). Do not use `swift run` to verify microphone or audio capture permissions, as TCC permissions require launching `build/Otolemo.app`.
+- Rebuild `Resources/AppIcon.icns` with `scripts/make-icon.sh` (or `scripts/make-icon.sh dark`) after replacing source images in `Resources/AppIcon/`.
