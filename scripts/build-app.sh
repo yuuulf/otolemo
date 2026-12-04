@@ -9,8 +9,16 @@ CONFIGURATION="${1:-release}"
 APP_NAME="Otolemo"
 APP_DIR="build/${APP_NAME}.app"
 
-swift build -c "${CONFIGURATION}" --product "${APP_NAME}"
-BIN_DIR="$(swift build -c "${CONFIGURATION}" --show-bin-path)"
+SWIFT_ARGS=()
+# 外側のサンドボックス内では SwiftPM の入れ子サンドボックスや既定の
+# Clang モジュールキャッシュ書き込みが失敗するため、自動で回避する。
+if ! sandbox-exec -p '(version 1)(allow default)' /usr/bin/true 2>/dev/null; then
+    SWIFT_ARGS+=(--disable-sandbox)
+    export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-${${TMPDIR:-/tmp}%/}/otolemo-clang-cache}"
+fi
+
+swift build "${SWIFT_ARGS[@]}" -c "${CONFIGURATION}" --product "${APP_NAME}"
+BIN_DIR="$(swift build "${SWIFT_ARGS[@]}" -c "${CONFIGURATION}" --show-bin-path)"
 
 rm -rf "${APP_DIR}"
 mkdir -p "${APP_DIR}/Contents/MacOS" "${APP_DIR}/Contents/Resources"
